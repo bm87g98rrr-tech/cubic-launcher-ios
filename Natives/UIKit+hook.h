@@ -19,8 +19,8 @@ extern NSNotificationName UIPresentationControllerPresentationTransitionWillBegi
 - (UIView *)buttonGlassView;
 @end
 
-// private functions
-extern BOOL _UISolariumEnabled(void) __attribute__((weak_import));
+// private functions (resolved dynamically via dlsym for iOS 18/26 SDK compatibility)
+BOOL PLSolariumEnabled(void);
 
 @interface UIBarButtonItem(private)
 - (UIView *)view;

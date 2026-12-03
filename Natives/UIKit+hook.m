@@ -1,8 +1,18 @@
 #import <UIKit/UIKit.h>
+#import <dlfcn.h>
 #import <objc/runtime.h>
 #import "LauncherPreferences.h"
 #import "UIKit+hook.h"
 #import "utils.h"
+
+BOOL PLSolariumEnabled(void) {
+    static BOOL (*fn)(void) = NULL;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        fn = (BOOL (*)(void))dlsym(RTLD_DEFAULT, "_UISolariumEnabled");
+    });
+    return fn ? fn() : NO;
+}
 
 __weak UIWindow *mainWindow, *externalWindow;
 
