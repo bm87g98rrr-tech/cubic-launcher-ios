@@ -1,0 +1,80 @@
+name: Build CubicLauncher iOS (.ipa / .tipa)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_mode:
+        description: 'Build optimized Release (-O3)'
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  build-ios:
+    name: Build CubicLauncher iOS (ARM64 + JIT)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository & submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup JDK 8 ARM64 (BOOTJDK via Azul Zulu)
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+
+      - name: Install build dependencies (gmake, cmake, ldid)
+        run: |
+          brew update
+          brew install make cmake ldid-procursus
+
+      - name: Build CubicLauncher iOS (.ipa + .tipa)
+        env:
+          RELEASE: ${{ inputs.release_mode == false && '0' || '1' }}
+          SLIMMED: '1'
+        run: |
+          export PATH="/opt/homebrew/opt/make/libexec/gnubin:/opt/homebrew/bin:$PATH"
+          export BOOTJDK="$JAVA_HOME/bin"
+          echo "Using BOOTJDK=$BOOTJDK"
+          "$BOOTJDK/javac" -version
+          ldid -h || true
+
+          # Build standard sideload .ipa (iloader / SideStore / AltStore + StikDebug JIT)
+          gmake -j$(sysctl -n hw.ncpu) package PLATFORM=2 RELEASE=$RELEASE SLIMMED=$SLIMMED BOOTJDK="$BOOTJDK"
+
+          # Build TrollStore .tipa with native JIT entitlements
+          gmake -j$(sysctl -n hw.ncpu) package PLATFORM=2 RELEASE=$RELEASE SLIMMED=$SLIMMED BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
+
+          ls -lh artifacts/
+
+      - name: Upload CubicLauncher iOS (.ipa for iloader / SideStore)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CubicLauncher-iOS-IPA
+          path: artifacts/CubicLauncher-*-ios.ipa
+
+      - name: Upload CubicLauncher iOS TrollStore (.tipa)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CubicLauncher-iOS-TrollStore-TIPA
+          path: artifacts/CubicLauncher-*-ios-trollstore.tipa
+
+      - name: Upload CubicLauncher iOS Slimmed (.ipa)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CubicLauncher-iOS-Slimmed-IPA
+          path: artifacts/CubicLauncher.slimmed-*-ios.ipa
+
+      - name: Upload CubicLauncher iOS Slimmed TrollStore (.tipa)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CubicLauncher-iOS-Slimmed-TrollStore-TIPA
+          path: artifacts/CubicLauncher.slimmed-*-ios-trollstore.tipa
