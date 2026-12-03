@@ -15,8 +15,8 @@
     // initial gui scale, also implicitly calls load
     [options updateMCGuiScale];
     [options setKey:@"fullscreen" value:@"false"];
-    [options setKey:@"overrideWidth" value:@(windowWidth)];
-    [options setKey:@"overrideHeight" value:@(windowHeight)];
+    [options setKey:@"overrideWidth" value:@(windowWidth).stringValue];
+    [options setKey:@"overrideHeight" value:@(windowHeight).stringValue];
     // Default settings for performance
     [options setDefaultForKey:@"mipmapLevels" value:@"0"];
     [options setDefaultForKey:@"particles" value:@"1"];
